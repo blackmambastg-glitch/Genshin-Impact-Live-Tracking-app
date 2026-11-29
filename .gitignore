@@ -1,0 +1,21 @@
+# Python & virtual environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Auto-downloaded map tiles, stitched CV maps, SIFT indices, and personal SQLite DB
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.npz
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

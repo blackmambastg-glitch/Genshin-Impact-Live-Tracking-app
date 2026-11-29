@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GTA 6 Style Radar — Genshin Sync Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/radar.css" />
+</head>
+<body>
+  <div id="radarApp" class="radar-app">
+    <header class="top-bar">
+      <div class="brand">
+        <span id="liveDot" class="live-dot"></span>
+        <span id="liveState">CONNECTING</span>
+        <span id="liveCoords" class="coords">0, 0</span>
+      </div>
+      <div class="top-actions">
+        <a href="/" class="hud-chip">Full Map</a>
+        <button id="phoneUrlBtn" class="hud-chip hidden" title="Copy Mobile LAN Radar URL">Phone URL</button>
+        <button id="modeBtn" class="hud-chip active" title="Toggle Primo/Min vs Shortest">Primo/Min</button>
+        <button id="cueBtn" class="hud-chip active" title="Toggle proximity sound/voice cue">Cue: Beep</button>
+        <button id="shapeBtn" class="hud-chip">Wide HUD</button>
+        <button id="tiltBtn" class="hud-chip active">3D Tilt</button>
+        <button id="headingBtn" class="hud-chip">Heading-Up</button>
+        <button id="quitBtn" class="hud-chip" title="Stop background tracker">Quit</button>
+      </div>
+    </header>
+
+    <main class="radar-stage">
+      <div id="radarPerspective" class="radar-perspective tilted">
+        <div id="radarFrame" class="radar-frame rect-mode">
+          <!-- Rotating map surface (oversized so rotation never clips corners) -->
+          <div id="radarRotator" class="radar-rotator">
+            <div id="radarMap"></div>
+          </div>
+
+          <!-- Center GTA player arrow + FOV cone (rotates when map is fixed) -->
+          <div id="centerPlayer" class="center-player">
+            <svg viewBox="0 0 64 64" width="48" height="48">
+              <defs>
+                <linearGradient id="gtaFov" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.02"/>
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.52"/>
+                </linearGradient>
+              </defs>
+              <path d="M32 32 L10 4 A30 30 0 0 1 54 4 Z" fill="url(#gtaFov)"/>
+              <polygon points="32,14 43,40 32,34 21,40" fill="#ffffff" stroke="#081221" stroke-width="2.5"/>
+            </svg>
+          </div>
+
+          <!-- Orbiting North indicator -->
+          <div id="northRing" class="north-ring">
+            <span class="north-badge">N</span>
+          </div>
+
+          <!-- Tactical corner / rim glow -->
+          <div class="radar-vignette"></div>
+        </div>
+      </div>
+
+      <!-- Zoom floating buttons -->
+      <div class="zoom-stack">
+        <button id="zoomInBtn" class="zoom-btn">+</button>
+        <button id="zoomOutBtn" class="zoom-btn">−</button>
+      </div>
+    </main>
+
+    <!-- Bottom GPS Target + Quick Route Controls -->
+    <footer class="bottom-hud">
+      <div id="radarGuideCard" class="radar-guide-card hidden">
+        <img id="radarGuideImg" class="radar-guide-img hidden" alt="Stop #1 Guide" />
+        <div style="flex:1;min-width:0;">
+          <div id="radarGuideTitle" class="gps-title" style="font-size:0.78rem;">Stop #1 Hint</div>
+          <div id="radarGuideText" class="gps-sub"></div>
+        </div>
+        <button id="radarGuideToggle" class="hud-chip" title="Collapse Guide">Hide</button>
+      </div>
+      <div id="gpsBanner" class="gps-banner">
+        <div class="gps-left">
+          <span class="gps-tag">BLUE GPS</span>
+          <div>
+            <div id="nextTargetName" class="gps-title">No active path</div>
+            <div id="nextTargetMeta" class="gps-sub">Tap All Chests or Primo Path below to start</div>
+          </div>
+        </div>
+        <button id="doneStopBtn" class="btn-done hidden">Mark Collected ✓</button>
+      </div>
+
+      <div class="quick-bar">
+        <button id="pathChestsBtn" class="qbtn qbtn-blue" title="All Chests shortest distance">All Chests</button>
+        <button id="pathPrimoBtn" class="qbtn qbtn-blue" title="Highest Primogems/min">Primo Path</button>
+        <button id="pathOculiBtn" class="qbtn qbtn-blue">Oculi</button>
+        <button id="pathWaypointsBtn" class="qbtn">Waypoints</button>
+        <button id="pathClearBtn" class="qbtn qbtn-muted">Clear</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/radar.js"></script>
+</body>
+</html>

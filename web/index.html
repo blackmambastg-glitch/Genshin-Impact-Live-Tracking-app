@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Genshin Sync Map — Live Teyvat Tracker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Mobile / compact toggle -->
+    <button id="sidebarToggle" class="floating-btn" title="Toggle Panel">☰</button>
+
+    <!-- Floating live HUD pill -->
+    <div id="hudPill" class="hud-pill">
+      <span id="statusDot" class="dot dot-idle"></span>
+      <span id="statusText">IDLE</span>
+      <span class="sep">|</span>
+      <span id="coordsText">X: 0, Y: 0</span>
+      <span class="sep">|</span>
+      <span id="confText">0%</span>
+      <button id="followBtn" class="pill-btn active" title="Auto-follow player">Follow</button>
+      <button id="centerBtn" class="pill-btn" title="Center on player">Center</button>
+    </div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <header class="sidebar-header">
+        <div>
+          <h1>Genshin Sync Map</h1>
+          <p class="subtitle">Passive CV Live Location Tracker</p>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" title="Close">✕</button>
+      </header>
+
+      <!-- Init progress banner -->
+      <div id="initBanner" class="card init-banner hidden">
+        <div class="row-between">
+          <span id="initStageText">Initializing map data...</span>
+          <span id="initPctText">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="initProgressBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- 4-Tab Navigation -->
+      <nav class="hub-tabs">
+        <button class="hub-tab active" data-tab="tabMap">Map</button>
+        <button class="hub-tab" data-tab="tabRegions">Regions</button>
+        <button class="hub-tab" data-tab="tabChecklist">Checklist</button>
+        <button class="hub-tab" data-tab="tabPlanner">Planner</button>
+      </nav>
+
+      <!-- TAB 1: MAP & PATH -->
+      <div id="tabMap" class="tab-pane">
+      <!-- Tracker Controls -->
+      <section class="card">
+        <div class="row-between">
+          <h2>Live Tracker</h2>
+          <span id="windowBadge" class="badge">Window: Auto</span>
+        </div>
+        <div class="btn-row">
+          <button id="startBtn" class="btn btn-primary">Start Tracking</button>
+          <button id="stopBtn" class="btn btn-danger hidden">Stop</button>
+          <button id="relockBtn" class="btn btn-secondary">Re-Lock</button>
+          <button id="calibOpenBtn" class="btn btn-secondary">Calibrate</button>
+          <button id="quitAppBtn" class="btn btn-danger" title="Shut down background server">Quit</button>
+        </div>
+        <div class="toggle-row">
+          <label class="switch-label">
+            <input type="checkbox" id="trailToggle" checked />
+            <span>Movement Trail</span>
+          </label>
+          <label class="switch-label">
+            <input type="checkbox" id="heatmapToggle" />
+            <span>Explored Heatmap</span>
+          </label>
+          <button id="clearTrailBtn" class="link-btn">Clear</button>
+        </div>
+      </section>
+
+      <!-- Blue Path Finder -->
+      <section class="card path-card">
+        <div class="row-between">
+          <h2>Blue Path Finder</h2>
+          <div class="btn-row">
+            <select id="routeModeSelect" class="select-sm" title="Routing objective">
+              <option value="value_per_min" selected>Primo / Min</option>
+              <option value="distance">Shortest</option>
+            </select>
+            <select id="routeStopsSelect" class="select-sm" title="Max stops">
+              <option value="15">15 stops</option>
+              <option value="25" selected>25 stops</option>
+              <option value="50">50 stops</option>
+              <option value="100">100 stops</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="routeChestsBtn" class="btn btn-secondary" title="Shortest-distance path across all chest types">All Chests</button>
+          <button id="routePrimoBtn" class="btn btn-primary" title="Highest Primogems/min chests & oculi route">Primogem Route</button>
+          <button id="routeSelectedBtn" class="btn btn-blue">Selected</button>
+          <button id="clearRouteBtn" class="btn btn-secondary">Clear</button>
+        </div>
+        <div class="btn-row">
+          <select id="farmPresetSelect" class="select-sm" style="flex:1;">
+            <option value="">Farm for Character / Resource (48h)...</option>
+            <option value="farm_furina">Furina — Lakelight Lily (48h)</option>
+            <option value="farm_neuvillette">Neuvillette — Lumitoile (48h)</option>
+            <option value="farm_arlecchino">Arlecchino — Rainbow Rose (48h)</option>
+            <option value="farm_mavuika">Mavuika — Withering Purpurbloom (48h)</option>
+            <option value="farm_xilonen">Xilonen — Brilliant Chrysanthemum (48h)</option>
+            <option value="farm_nahida">Nahida — Kalpalata Lotus (48h)</option>
+            <option value="farm_cyno">Cyno — Scarab (48h)</option>
+            <option value="farm_kazuha">Kazuha — Sea Ganoderma (48h)</option>
+            <option value="farm_ores">Weapon Crystal Ores (48h)</option>
+            <option value="farm_investigation">Artifacts / Investigation (24h)</option>
+          </select>
+          <button id="farmPresetBtn" class="btn btn-blue btn-sm">Farm</button>
+        </div>
+        <div class="toggle-row">
+          <label class="switch-label">
+            <input type="checkbox" id="useTeleportsToggle" checked />
+            <span>Teleport Jumps</span>
+          </label>
+          <label class="switch-label">
+            <input type="checkbox" id="groupLayersToggle" checked />
+            <span>Group Caves</span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <label class="switch-label">
+            <span>Audio Cue:</span>
+            <select id="audioCueSelect" class="select-sm">
+              <option value="off">Off</option>
+              <option value="beep" selected>Soft Ping</option>
+              <option value="voice">Voice</option>
+            </select>
+          </label>
+          <label class="switch-label">
+            <input type="checkbox" id="skipFarmedToggle" checked />
+            <span>Skip Farmed Today</span>
+          </label>
+        </div>
+        <div id="routeSummaryRow" class="row-between hidden">
+          <span id="routeSummaryText" class="muted">No active path</span>
+          <button id="markNextBtn" class="btn btn-primary btn-sm">Done #1</button>
+        </div>
+        <div id="routeGuideCard" class="guide-card hidden">
+          <img id="routeGuideImg" class="guide-img hidden" alt="Stop #1 Guide" />
+          <div class="hub-row-col" style="flex:1;">
+            <strong id="routeGuideTitle">Stop #1 Hint</strong>
+            <span id="routeGuideHint" class="muted"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Session Stats & Dead Zones -->
+      <section class="card">
+        <div class="row-between">
+          <h2>Session &amp; Dead Zones</h2>
+          <button id="resetSessionBtn" class="link-btn">Reset Stats</button>
+        </div>
+        <div id="sessionStatsBar" class="muted">0 pins • ~0 Primos • 0/hr</div>
+        <div class="btn-row">
+          <button id="addDeadZoneBtn" class="btn btn-secondary btn-sm">+ Mark Area Cleared</button>
+          <button id="exportBackupBtn" class="btn btn-secondary btn-sm">Export JSON</button>
+          <button id="importBackupBtn" class="btn btn-secondary btn-sm">Import JSON</button>
+          <input id="importFileInput" type="file" accept=".json" class="hidden" />
+        </div>
+        <div id="deadZonesList" class="mini-list"></div>
+      </section>
+
+      <!-- Pins & Exploration -->
+      <section class="card pins-card">
+        <div class="row-between">
+          <h2>Exploration Pins</h2>
+          <span id="foundCounter" class="badge badge-gold">Found: 0</span>
+        </div>
+        <div class="preset-row">
+          <button class="chip" data-preset="waypoints">Waypoints</button>
+          <button class="chip" data-preset="oculi">Oculi</button>
+          <button class="chip" data-preset="chests">Chests</button>
+          <button class="chip" data-preset="clear">Clear</button>
+        </div>
+        <div class="search-row">
+          <input id="pinSearch" type="text" placeholder="Search pins (e.g. Chest, Oculi, Waypoint)..." />
+        </div>
+        <div class="toggle-row">
+          <label class="switch-label">
+            <input type="checkbox" id="hideFoundToggle" checked />
+            <span>Hide Collected Pins</span>
+          </label>
+          <span id="visiblePinsCount" class="muted">0 shown</span>
+        </div>
+        <div id="categoryTree" class="category-tree">
+          <div class="muted">Loading categories...</div>
+        </div>
+      </section>
+
+      <!-- Companion & Mobile LAN -->
+      <section class="card">
+        <h2>Companion Modes</h2>
+        <div class="companion-info">
+          <div class="info-block">
+            <span class="label">Phone / 2nd Screen URL:</span>
+            <code id="lanUrlCode">http://localhost:8765</code>
+          </div>
+          <div class="info-block">
+            <span class="label">GTA 6 Style Radar (Laptop &amp; Mobile):</span>
+            <a id="radarLink" href="/radar" target="_blank" class="btn btn-blue btn-sm">
+              Open GTA 6 Radar Overlay (/radar)
+            </a>
+            <code id="radarLanCode">http://localhost:8765/radar</code>
+          </div>
+          <div class="info-block">
+            <span class="label">Official HoYoLAB Map Sync:</span>
+            <a id="userscriptLink" href="/userscript/genshin_live_sync.user.js" target="_blank" class="btn btn-secondary btn-sm">
+              Install Tampermonkey Userscript
+            </a>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <!-- TAB 2: REGIONS PRIMOGEMS REMAINING -->
+      <div id="tabRegions" class="tab-pane hidden">
+        <section class="card">
+          <div class="row-between">
+            <h2>Primogems Remaining</h2>
+            <button id="refreshRegionsBtn" class="link-btn">Refresh</button>
+          </div>
+          <div id="totalRemainingBadge" class="badge badge-gold">Calculating...</div>
+          <div id="regionsDashboard" class="mini-list"></div>
+        </section>
+      </div>
+
+      <!-- TAB 3: DAILY, WEEKLY & TIMERS -->
+      <div id="tabChecklist" class="tab-pane hidden">
+        <section class="card">
+          <div class="row-between">
+            <h2>Server Reset Timers</h2>
+            <select id="serverSelect" class="select-sm">
+              <option value="Asia">Asia</option>
+              <option value="America">America</option>
+              <option value="Europe">Europe</option>
+              <option value="TW/HK/MO">TW/HK/MO</option>
+            </select>
+          </div>
+          <div id="resetTimersBox" class="mini-list"></div>
+        </section>
+
+        <section class="card">
+          <h2>Resin &amp; Realm Currency</h2>
+          <div class="timer-row">
+            <span>Resin: <strong id="resinLiveText">0/200</strong> (<span id="resinCapText">--</span>)</span>
+            <div class="inline-input">
+              <input id="resinInput" type="number" min="0" max="200" value="40" />
+              <button id="setResinBtn" class="btn btn-secondary btn-sm">Set</button>
+            </div>
+          </div>
+          <div class="timer-row">
+            <span>Realm: <strong id="realmLiveText">0/2400</strong> (<span id="realmCapText">--</span>)</span>
+            <div class="inline-input">
+              <input id="realmInput" type="number" min="0" max="2400" value="600" />
+              <button id="setRealmBtn" class="btn btn-secondary btn-sm">Set</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Daily Checklist</h2>
+          <div id="dailyTasksList" class="mini-list"></div>
+        </section>
+        <section class="card">
+          <h2>Weekly &amp; Endgame Resets</h2>
+          <div id="weeklyTasksList" class="mini-list"></div>
+          <div id="endgameTasksList" class="mini-list"></div>
+        </section>
+      </div>
+
+      <!-- TAB 4: PATCH WISH PLANNER, EVENTS, CODES & ACHIEVEMENTS -->
+      <div id="tabPlanner" class="tab-pane hidden">
+        <section class="card">
+          <h2>Next-Banner Wish &amp; Patch Planner</h2>
+          <div class="planner-grid">
+            <label>Primos <input id="wpPrimos" type="number" min="0" value="0" /></label>
+            <label>Fates <input id="wpFates" type="number" min="0" value="0" /></label>
+            <label>Pity <input id="wpPity" type="number" min="0" max="90" value="0" /></label>
+            <label>Banner Days <input id="wpDays" type="number" min="0" max="60" value="21" /></label>
+          </div>
+          <div class="toggle-row">
+            <label class="switch-label"><input type="checkbox" id="wpWelkin" /> <span>Welkin (90/d)</span></label>
+            <label class="switch-label"><input type="checkbox" id="wpBp" /> <span>BP (1320)</span></label>
+            <button id="saveWishBtn" class="btn btn-primary btn-sm">Save</button>
+          </div>
+          <div id="wishSummaryCard" class="wish-summary"></div>
+        </section>
+
+        <section class="card">
+          <h2>Patch Primogem Checklist</h2>
+          <div id="patchChecklist" class="mini-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="row-between">
+            <h2>Events &amp; Codes</h2>
+            <button id="addCodeBtn" class="link-btn">+ Add Code</button>
+          </div>
+          <div id="eventsList" class="mini-list"></div>
+          <div id="codesList" class="mini-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="row-between">
+            <h2>Achievements</h2>
+            <select id="achFilter" class="select-sm">
+              <option value="all">All</option>
+              <option value="easy">Easy</option>
+              <option value="missable">Missable</option>
+            </select>
+          </div>
+          <div id="achievementsList" class="mini-list"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Map Container -->
+    <main id="map"></main>
+
+    <!-- Calibration Modal -->
+    <div id="calibModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="row-between">
+          <h2>Minimap ROI Calibration (1920×1080)</h2>
+          <button id="calibCloseBtn" class="icon-btn">✕</button>
+        </div>
+        <p class="muted">
+          Align the green ring inside the circular minimap terrain and the gold ring around your center arrow.
+        </p>
+        <div class="calib-body">
+          <div class="preview-box">
+            <img id="minimapPreviewImg" alt="Minimap Capture Preview" />
+            <button id="refreshPreviewBtn" class="btn btn-secondary btn-sm">Refresh Preview</button>
+          </div>
+          <div class="calib-controls">
+            <label>
+              Minimap X <span id="valX">62</span>
+              <input type="range" id="rngX" min="0" max="400" value="62" />
+            </label>
+            <label>
+              Minimap Y <span id="valY">19</span>
+              <input type="range" id="rngY" min="0" max="400" value="19" />
+            </label>
+            <label>
+              Minimap Size <span id="valSize">210</span>
+              <input type="range" id="rngSize" min="100" max="360" value="210" />
+            </label>
+            <label>
+              Tracker FPS <span id="valFps">15</span>
+              <input type="range" id="rngFps" min="1" max="20" step="1" value="15" />
+            </label>
+            <label>
+              Smoothing <span id="valSmooth">0.82</span>
+              <input type="range" id="rngSmooth" min="0.1" max="1.0" step="0.05" value="0.82" />
+            </label>
+            <label class="switch-label">
+              <input type="checkbox" id="chkAutoWin" checked />
+              <span>Auto-detect Genshin window</span>
+            </label>
+            <div class="btn-row">
+              <button id="autoRoiBtn" class="btn btn-blue btn-sm">Auto-Detect (UW / 16:10)</button>
+              <button id="calibSaveBtn" class="btn btn-primary">Save Settings</button>
+              <button id="calibResetBtn" class="btn btn-secondary">Reset 1080p</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+  <script src="/static/hub.js"></script>
+</body>
+</html>
